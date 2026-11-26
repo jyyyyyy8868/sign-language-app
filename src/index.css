@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background-color: #f7f8fc;
+  color: #202536;
+  overscroll-behavior-y: none;
+}
+
+html.dark body {
+  background-color: #10131c;
+  color: #eceef4;
+}
+
+/* 安全区域适配（iPhone 刘海/底部横条） */
+.pb-safe {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+@layer components {
+  .sb-card {
+    @apply rounded-2xl bg-surface shadow-sm dark:bg-[#1a1f2e];
+  }
+  .sb-btn-primary {
+    @apply flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-40;
+  }
+  .sb-btn-secondary {
+    @apply flex items-center justify-center gap-2 rounded-xl bg-primary-100 px-4 py-3 text-sm font-semibold text-primary-700 transition active:scale-[0.98] dark:bg-primary/15 dark:text-primary-200;
+  }
+  .sb-btn-ghost {
+    @apply flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-ink-secondary transition active:scale-[0.98] dark:text-gray-300;
+  }
+  .sb-chip {
+    @apply inline-flex items-center rounded-full bg-primary-50 px-3 py-1.5 text-xs font-medium text-primary-700 dark:bg-primary/15 dark:text-primary-200;
+  }
+  .sb-section-title {
+    @apply text-base font-semibold text-ink dark:text-gray-100;
+  }
+}
+
+/* 隐藏滚动条但保留滚动 */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

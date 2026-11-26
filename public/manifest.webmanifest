@@ -1,0 +1,17 @@
+{
+  "name": "SignBridge 手语桥",
+  "short_name": "SignBridge",
+  "description": "AI 双向手语翻译与交互式学习",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F8FC",
+  "theme_color": "#526DFF",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
