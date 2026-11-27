@@ -80,7 +80,10 @@ export interface SignVocabulary {
   id: string
   language: SignLanguage
   word: string
+  /** 英文释义 */
   meaning: string
+  /** 同义说法别名（文字转手语匹配用，如"拜拜"→再见） */
+  aliases?: string[]
   category: VocabularyCategory
   /** 1=入门 2=进阶 3=挑战 */
   difficulty: 1 | 2 | 3
@@ -178,6 +181,10 @@ export interface RecognizedItem {
   handshape: HandshapeId
   confidence: number
   timestamp: number
+  /** 该动作被接受时的摄像头画面截图（dataURL，演示用） */
+  snapshot?: string
+  /** 候选词匹配百分比列表（按分数降序，含选中词本身） */
+  candidates?: Array<{ word: string; vocabId?: string; score: number; selected?: boolean }>
 }
 
 export interface HandData {

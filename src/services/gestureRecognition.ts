@@ -5,7 +5,7 @@
  * 不是经过训练的完整手语识别模型。识别结果仅在 UI 中以"演示模式"标注。
  */
 import type { HandshapeId, FingerCurls } from '../types'
-import { getVocabularyByHandshape } from '../data/vocabulary'
+import { VOCABULARY, getVocabularyById } from '../data/vocabulary'
 import type { FrameHand } from './handTracking'
 
 export interface HandshapeResult {
@@ -136,7 +136,7 @@ export class RecognitionEngine {
       return null
     }
 
-    const candidates = getVocabularyByHandshape(top)
+    const candidates = VOCABULARY.filter((v) => v.demoHandshape === top)
     this.lastAccepted = { shape: top, time: now }
     return {
       handshape: top,
@@ -172,4 +172,173 @@ export function handCenterY(hand: FrameHand): number {
   const lm = hand.landmarks
   const ids = [0, 5, 9, 13, 17]
   return ids.reduce((sum, i) => sum + lm[i].y, 0) / ids.length
+}
+
+// ---------- 整段连续识别：多特征评分（手形 + 手位高度 + 双手 + 稳定度） ----------
+
+export interface FrameFeatures {
+  /** 主手手形 */
+  shape: HandshapeId | null
+  handsCount: number
+  /** 位置最高那只手的中心 y（0~1，越小越靠上） */
+  centerY: number
+  centerX: number
+}
+
+/** 从一帧手部数据提取评分特征 */
+export function extractFeatures(hands: FrameHand[]): FrameFeatures | null {
+  if (hands.length === 0) return null
+  let best = hands[0]
+  let bestY = handCenterY(hands[0])
+  for (const h of hands.slice(1)) {
+    const y = handCenterY(h)
+    if (y < bestY) {
+      bestY = y
+      best = h
+    }
+  }
+  const shape = detectHandshape(best).handshape
+  const lm = best.landmarks
+  const centerX = lm.reduce((s, p) => s + p.x, 0) / lm.length
+  return { shape, handsCount: hands.length, centerY: bestY, centerX }
+}
+
+export interface VocabScore {
+  vocabId: string
+  word: string
+  /** 0~100 匹配百分比 */
+  score: number
+  shapeMatch: boolean
+}
+
+/**
+ * 对词库全部词汇按当前帧特征评分。
+ * 评分维度：手形匹配（基础 48）→ 手位高度（practiceTips.handHeight，+24）→
+ * 双手要求（+14/-10）→ 稳定度由引擎在窗口层面补充。
+ * 目的：同一手形下的多个词按"手放的高度/是否双手"区分开，而不是永远返回第一个。
+ */
+export function scoreVocabularies(f: FrameFeatures | null): VocabScore[] {
+  const out: VocabScore[] = []
+  for (const v of VOCABULARY) {
+    const tips = v.practiceTips
+    const expected = tips?.handShape
+      ? handshapeFromCurls(tips.handShape.fingers)
+      : (v.demoHandshape ?? null)
+    const shapeMatch = Boolean(f?.shape && expected && expected === f.shape)
+    let score: number
+    if (!f || !f.shape) {
+      score = 0
+    } else if (shapeMatch) {
+      score = 48
+      if (tips?.handHeight) {
+        if (f.centerY >= tips.handHeight.min && f.centerY <= tips.handHeight.max) score += 24
+      } else {
+        score += 12
+      }
+      const needBoth = tips?.useBothHands?.required === true
+      if (needBoth) score += f.handsCount >= 2 ? 14 : -10
+      else score += f.handsCount === 1 ? 10 : 4
+      score = Math.min(96, Math.max(0, score))
+    } else {
+      score = 6
+    }
+    out.push({ vocabId: v.id, word: v.word, score, shapeMatch })
+  }
+  return out.sort((a, b) => b.score - a.score)
+}
+
+const S_WINDOW = 14 // 评分滑动窗口（帧）
+const S_ACCEPT_SCORE = 52 // top1 窗口平均分接受阈值
+const S_STREAK = 9 // top1 需连续保持的帧数（动作稳定）
+const S_DEDUPE = 2800 // 同词去重间隔(ms)
+
+export interface SentenceAccept {
+  vocabId: string
+  word: string
+  handshape: HandshapeId
+  /** 0~1，等于 top1 百分比 */
+  confidence: number
+  /** 候选词百分比列表（降序，含选中词） */
+  candidates: Array<{ word: string; vocabId: string; score: number; selected: boolean }>
+}
+
+/**
+ * 整段连续识别引擎：连续观察，稳定后把该动作追加进句子，
+ * 输出该动作的最佳匹配词与全部候选百分比。
+ */
+export class SentenceRecognitionEngine {
+  private scores: Array<Record<string, number>> = []
+  private streak = 0
+  private lastTopId: string | null = null
+  private lastAccepted: { id: string; time: number } | null = null
+
+  reset() {
+    this.scores = []
+    this.streak = 0
+    this.lastTopId = null
+    this.lastAccepted = null
+  }
+
+  update(f: FrameFeatures | null): SentenceAccept | null {
+    // 空手帧清空窗口——动作之间自然断开
+    if (!f || !f.shape) {
+      this.scores = []
+      this.streak = 0
+      this.lastTopId = null
+      return null
+    }
+    const map: Record<string, number> = {}
+    for (const s of scoreVocabularies(f)) map[s.vocabId] = s.score
+    this.scores.push(map)
+    if (this.scores.length > S_WINDOW) this.scores.shift()
+    if (this.scores.length < S_WINDOW) return null
+
+    // 窗口平均分排序
+    const avg = new Map<string, number>()
+    for (const m of this.scores) {
+      for (const [id, sc] of Object.entries(m)) {
+        avg.set(id, (avg.get(id) ?? 0) + sc / this.scores.length)
+      }
+    }
+    const ranked = [...avg.entries()].sort((a, b) => b[1] - a[1])
+    const [topId, topScore] = ranked[0]
+
+    if (topId === this.lastTopId) this.streak++
+    else {
+      this.streak = 1
+      this.lastTopId = topId
+    }
+
+    if (this.streak < S_STREAK || topScore < S_ACCEPT_SCORE) return null
+
+    const now = Date.now()
+    if (this.lastAccepted?.id === topId && now - this.lastAccepted.time < S_DEDUPE) return null
+
+    this.lastAccepted = { id: topId, time: now }
+    this.streak = 0
+    this.lastTopId = null
+
+    const vocab = getVocabularyById(topId)
+    if (!vocab) return null
+    const candidates = ranked
+      .slice(0, 6)
+      .map(([id, sc]) => {
+        const v = getVocabularyById(id)
+        return {
+          word: v?.word ?? id,
+          vocabId: id,
+          score: Math.round(sc),
+          selected: id === topId,
+        }
+      })
+      .filter((c) => c.score > 0)
+
+    return {
+      vocabId: vocab.id,
+      word: vocab.word,
+      handshape: vocab.demoHandshape ?? f.shape,
+      confidence: Math.min(0.96, topScore / 100),
+      candidates,
+    }
+  }
 }

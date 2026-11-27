@@ -2,11 +2,16 @@
  * CameraView：摄像头画面 + MediaPipe 手部关键点追踪 + 骨骼可视化
  * 状态与业务逻辑由父组件通过回调获取。
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from 'react'
 import { Loader2, ShieldCheck } from 'lucide-react'
 import { getHandLandmarker, extractHands, HAND_CONNECTIONS, type FrameHand } from '../services/handTracking'
 import { openCamera, closeCamera, type CameraErrorType } from '../services/camera'
 import { useT } from '../i18n/useT'
+
+export interface CameraViewHandle {
+  /** 截取当前视频帧（jpeg dataURL，镜像方向与所见一致；未运行返回 null） */
+  captureSnapshot: () => string | null
+}
 
 interface Props {
   active: boolean
@@ -20,15 +25,10 @@ interface Props {
   className?: string
 }
 
-export default function CameraView({
-  active,
-  facing,
-  showSkeleton,
-  onHands,
-  onError,
-  guide = true,
-  className = '',
-}: Props) {
+const CameraView = forwardRef<CameraViewHandle, Props>(function CameraView(
+  { active, facing, showSkeleton, onHands, onError, guide = true, className = '' },
+  ref
+) {
   const t = useT()
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -126,6 +126,27 @@ export default function CameraView({
     if (!showSkeleton) clearCanvas(canvasRef.current)
   }, [showSkeleton])
 
+  // 暴露截图能力：把当前视频帧缩小绘制为 jpeg
+  useImperativeHandle(ref, () => ({
+    captureSnapshot: () => {
+      const v = videoRef.current
+      if (!v || v.readyState < 2 || !v.videoWidth) return null
+      const w = 180
+      const h = Math.max(1, Math.round((w * v.videoHeight) / v.videoWidth))
+      const c = document.createElement('canvas')
+      c.width = w
+      c.height = h
+      const ctx = c.getContext('2d')
+      if (!ctx) return null
+      if (facing === 'user') {
+        ctx.translate(w, 0)
+        ctx.scale(-1, 1)
+      }
+      ctx.drawImage(v, 0, 0, w, h)
+      return c.toDataURL('image/jpeg', 0.72)
+    },
+  }))
+
   return (
     <div
       className={`relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-gray-900 ${className}`}
@@ -186,7 +207,9 @@ export default function CameraView({
       )}
     </div>
   )
-}
+})
+
+export default CameraView
 
 function Overlay({ children }: { children: ReactNode }) {
   return (

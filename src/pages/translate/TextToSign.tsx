@@ -1,21 +1,43 @@
 /**
  * PT2 — 手语翻译 Text to Sign
  * 文字/语音输入 → 词库匹配 → 数字人动作序列演示。
- * 未收录词汇明确提示"暂不支持该手语表达"。
+ * 未收录词汇自动转为手指字母（拼音）拼写演示，不静默丢弃。
  */
 import { useRef, useState } from 'react'
-import { BookmarkPlus, Heart, Info, Languages, Mic, Save } from 'lucide-react'
+import { BookmarkPlus, Heart, Info, Languages, Mic, Save, SpellCheck2 } from 'lucide-react'
 import PageHeader from '../../components/PageHeader'
 import SignPlayer from '../../components/SignPlayer'
 import { useT } from '../../i18n/useT'
 import { matchVocabularyInText } from '../../data/vocabulary'
+import { buildFingerspellVocab, isFingerspellVocab } from '../../services/fingerspell'
 import { isSpeechRecognitionSupported, startSpeechInput } from '../../services/speech'
 import { useHistory } from '../../store/useHistory'
 import { useFavorites } from '../../store/useFavorites'
 import { useSettings } from '../../store/useSettings'
 import type { SignVocabulary } from '../../types'
 
-const QUICK_PHRASES = ['你好，谢谢', '再见', '对不起', '我爱你', '我要喝水', '我要买水', '我是学生', '我要帮助', '多少钱']
+const QUICK_PHRASES = [
+  '你好，谢谢',
+  '再见',
+  '对不起',
+  '我爱你',
+  '我要喝水',
+  '我要吃饭',
+  '我要买水',
+  '我是学生',
+  '我是老师',
+  '我要帮助',
+  '多少钱',
+  '早上好',
+  '晚上好',
+  '不客气',
+  '你叫什么名字',
+  '我的朋友要去医院',
+  '现在几点',
+  '今天怎么样',
+  '我很好',
+  '我要去买车',
+]
 
 export default function TextToSignPage() {
   const t = useT()
@@ -27,7 +49,7 @@ export default function TextToSignPage() {
   const [input, setInput] = useState('')
   const [result, setResult] = useState<{
     words: SignVocabulary[]
-    unmatched: string[]
+    fingerspelled: string[]
   } | null>(null)
   const [listening, setListening] = useState(false)
   const [savedMsg, setSavedMsg] = useState(false)
@@ -45,7 +67,18 @@ export default function TextToSignPage() {
       seen.add(m.vocab.id)
       words.push(m.vocab)
     }
-    setResult({ words, unmatched: unmatchedSegments.map((s) => s.text.trim()) })
+    // 未收录词 → 手指字母（拼音）拼写演示；纯标点跳过
+    const fingerspelled: string[] = []
+    for (const seg of unmatchedSegments) {
+      const segText = seg.text.trim()
+      if (!segText || /^[\p{P}\s]+$/u.test(segText)) continue
+      const fs = buildFingerspellVocab(segText)
+      if (!fs || seen.has(fs.id)) continue
+      seen.add(fs.id)
+      words.push(fs)
+      fingerspelled.push(segText)
+    }
+    setResult({ words, fingerspelled })
     addTranslation({
       translationMode: 'text_to_sign',
       sourceLanguage: 'zh',
@@ -77,7 +110,9 @@ export default function TextToSignPage() {
 
   const handleSaveToFavorites = () => {
     if (!result) return
+    // 手指拼写词不在词库中，跳过收藏
     result.words.forEach((w) => {
+      if (isFingerspellVocab(w)) return
       if (!favoriteVocabularyIds.includes(w.id)) toggleFavorite(w.id)
     })
     setSavedMsg(true)
@@ -174,18 +209,20 @@ export default function TextToSignPage() {
               </div>
             )}
 
-            {/* 未收录词汇 */}
-            {result.unmatched.length > 0 && (
-              <div className="mt-3 rounded-xl bg-danger/10 p-3.5">
-                <p className="text-sm font-semibold text-danger">{t('notSupported')}</p>
+            {/* 未收录词：已用手指字母拼写演示 */}
+            {result.fingerspelled.length > 0 && (
+              <div className="mt-3 rounded-xl bg-warning/10 p-3.5">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-warning">
+                  <SpellCheck2 size={15} /> {t('fingerspellNotice')}
+                </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {result.unmatched.map((u, i) => (
+                  {result.fingerspelled.map((u, i) => (
                     <span key={i} className="rounded-lg bg-white/80 px-2 py-1 text-xs text-ink dark:bg-black/20 dark:text-gray-200">
                       {u}
                     </span>
                   ))}
                 </div>
-                <p className="mt-2 text-xs text-ink-secondary dark:text-gray-400">{t('notSupportedHint')}</p>
+                <p className="mt-2 text-xs text-ink-secondary dark:text-gray-400">{t('fingerspellHint')}</p>
               </div>
             )}
           </div>

@@ -43,7 +43,7 @@ const D = Math.PI / 180
  * curls: 五指弯曲程度 [拇指,食指,中指,无名指,小指]
  * wristY: 手腕左右摆动角度（正=向左摆，负=向右摆）
  */
-function arm(
+export function arm(
   fwd: number,
   out: number,
   elbow: number,
@@ -61,7 +61,7 @@ function arm(
 
 const REST_ARM = arm(5, 8, 5, 0, REST)
 
-function kf(
+export function kf(
   t: number,
   right?: ArmPose,
   left?: ArmPose,
@@ -73,13 +73,14 @@ function kf(
 export const SOURCE_DEMO = 'SignBridge 演示数据（待接入真实资源）'
 
 /**
- * CSL 演示词库（28 个基础词汇）
+ * CSL 演示词库（52 个常用词汇）
  *
  * 重要说明：
  * - verificationStatus 均为 demo_placeholder：动作与手形为演示占位数据，
  *   不是经人工验证的真实中国手语资源，接入真实资源后替换。
  * - demoHandshape 仅用于"识别演示模式"的手形近似匹配。
  * - 每个词的动作在手形 / 位置 / 运动方向 / 单双手 / 节奏上互不相同。
+ * - aliases 为口语同义说法，文字转手语时会一并匹配。
  */
 export const VOCABULARY: SignVocabulary[] = [
   // ================= 基础 =================
@@ -110,6 +111,7 @@ export const VOCABULARY: SignVocabulary[] = [
     language: 'CSL',
     word: '你好',
     meaning: 'hello',
+    aliases: ['您好', '哈喽'],
     category: 'greetings',
     difficulty: 1,
     demoHandshape: 'point_one',
@@ -135,6 +137,7 @@ export const VOCABULARY: SignVocabulary[] = [
     language: 'CSL',
     word: '再见',
     meaning: 'goodbye',
+    aliases: ['拜拜'],
     category: 'greetings',
     difficulty: 1,
     demoHandshape: 'open_palm',
@@ -161,6 +164,7 @@ export const VOCABULARY: SignVocabulary[] = [
     language: 'CSL',
     word: '谢谢',
     meaning: 'thank you',
+    aliases: ['多谢', '感谢'],
     category: 'greetings',
     difficulty: 1,
     demoHandshape: 'thumbs_up',
@@ -187,6 +191,7 @@ export const VOCABULARY: SignVocabulary[] = [
     language: 'CSL',
     word: '对不起',
     meaning: 'sorry',
+    aliases: ['抱歉'],
     category: 'greetings',
     difficulty: 1,
     demoHandshape: 'pinky',
@@ -334,6 +339,7 @@ export const VOCABULARY: SignVocabulary[] = [
     language: 'CSL',
     word: '我爱你',
     meaning: 'I love you',
+    aliases: ['爱你'],
     category: 'emotion',
     difficulty: 1,
     demoHandshape: 'iloveyou',
@@ -358,6 +364,7 @@ export const VOCABULARY: SignVocabulary[] = [
     language: 'CSL',
     word: '开心',
     meaning: 'happy',
+    aliases: ['高兴', '快乐'],
     category: 'emotion',
     difficulty: 2,
     actionDescription: '双手掌心朝上摊在胸前，双手一起明显向上抬起再放下，重复两次，像捧着开心的事情往上扬。',
@@ -404,6 +411,7 @@ export const VOCABULARY: SignVocabulary[] = [
     language: 'CSL',
     word: '你',
     meaning: 'you',
+    aliases: ['您'],
     category: 'introduction',
     difficulty: 1,
     demoHandshape: 'point_one',
@@ -424,6 +432,7 @@ export const VOCABULARY: SignVocabulary[] = [
     language: 'CSL',
     word: '名字',
     meaning: 'name',
+    aliases: ['姓名', '叫'],
     category: 'introduction',
     difficulty: 2,
     actionDescription: '双手各伸一根食指举在胸前，右手食指上下移动，在左手食指上明显敲两下。',
@@ -551,6 +560,7 @@ export const VOCABULARY: SignVocabulary[] = [
     language: 'CSL',
     word: '喝',
     meaning: 'drink',
+    aliases: ['喝水'],
     category: 'food',
     difficulty: 1,
     actionDescription: '手握成杯状（握拳）举到嘴边，手腕明显向上倾斜 40 度，头跟着后仰做喝水动作。',
@@ -570,6 +580,7 @@ export const VOCABULARY: SignVocabulary[] = [
     language: 'CSL',
     word: '吃',
     meaning: 'eat',
+    aliases: ['吃饭'],
     category: 'food',
     difficulty: 1,
     actionDescription: '五指并拢手掌摊平，手肘明显收放，把手移到嘴边让指尖轻碰嘴唇两下。',
@@ -591,6 +602,7 @@ export const VOCABULARY: SignVocabulary[] = [
     language: 'CSL',
     word: '买',
     meaning: 'buy',
+    aliases: ['购买'],
     category: 'food',
     difficulty: 2,
     actionDescription: '左手摊开掌心朝上放在下方，右手握拳在其上方明显上下移动，做向下抓取的动作两下，像"付钱拿货"。',
@@ -613,6 +625,7 @@ export const VOCABULARY: SignVocabulary[] = [
     language: 'CSL',
     word: '帮助',
     meaning: 'help',
+    aliases: ['帮', '帮忙'],
     category: 'dialogue',
     difficulty: 2,
     demoHandshape: 'thumbs_up',
@@ -639,6 +652,7 @@ export const VOCABULARY: SignVocabulary[] = [
     language: 'CSL',
     word: '要',
     meaning: 'want / need',
+    aliases: ['想', '需要'],
     category: 'dialogue',
     difficulty: 2,
     actionDescription: '五指张开成爪状大幅向前伸出，然后五指收拢、整条手臂明显拉回胸口，像"把东西拿过来"。',
@@ -658,7 +672,8 @@ export const VOCABULARY: SignVocabulary[] = [
     id: 'w-how-much',
     language: 'CSL',
     word: '多少',
-    meaning: 'how much / how many',
+    meaning: 'how much',
+    aliases: ['几块', '几点', '几元'],
     category: 'dialogue',
     difficulty: 2,
     actionDescription: '双手掌心朝上摊在胸前，像天平一样两手明显一高一低交替摆动，询问数量。',
@@ -696,6 +711,509 @@ export const VOCABULARY: SignVocabulary[] = [
     source: SOURCE_DEMO,
     verificationStatus: 'demo_placeholder',
   },
+  // ================= 扩充词汇（问候 / 人称 / 疑问 / 时间 / 生活 / 动作 / 形容） =================
+  {
+    id: 'w-good-morning',
+    language: 'CSL',
+    word: '早上好',
+    meaning: 'good morning',
+    category: 'greetings',
+    difficulty: 1,
+    actionDescription: '竖起食指的手从胸口低位向上大幅抬起（像太阳升起来），同时点头。',
+    demoHandshape: 'point_one',
+    demoPose: {
+      duration: 1.8,
+      keyframes: [
+        kf(0, arm(30, 10, 60, 0, POINT)),
+        kf(0.8, arm(85, 10, 45, 0, POINT), undefined, [0.15, 0]),
+        kf(1.3, arm(85, 10, 45, 0, POINT), undefined, [0.15, 0]),
+        kf(1.8, arm(70, 10, 55, 0, POINT), undefined, [0, 0]),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-good-evening',
+    language: 'CSL',
+    word: '晚上好',
+    meaning: 'good evening',
+    category: 'greetings',
+    difficulty: 1,
+    actionDescription: '竖起拇指的手从高处慢慢降到胸前（像太阳落山），同时低头。',
+    demoHandshape: 'thumbs_up',
+    demoPose: {
+      duration: 1.8,
+      keyframes: [
+        kf(0, arm(95, 10, 40, 0, THUMBS_UP)),
+        kf(0.8, arm(55, 10, 80, 0, THUMBS_UP), undefined, [0.3, 0]),
+        kf(1.3, arm(55, 10, 80, 0, THUMBS_UP), undefined, [0.3, 0]),
+        kf(1.8, arm(55, 10, 80, 0, THUMBS_UP), undefined, [0, 0]),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-not-at-all',
+    language: 'CSL',
+    word: '不客气',
+    meaning: 'you are welcome',
+    category: 'greetings',
+    difficulty: 1,
+    actionDescription: '双手掌心朝上举在胸前，同时向两侧大幅摊开。',
+    demoHandshape: 'open_palm',
+    demoPose: {
+      duration: 1.6,
+      keyframes: [
+        kf(0, arm(55, 15, 90, 0, OPEN), arm(55, 15, 90, 0, OPEN)),
+        kf(0.8, arm(70, 35, 70, 0, OPEN), arm(70, 35, 70, 0, OPEN)),
+        kf(1.6, arm(70, 35, 70, 0, OPEN), arm(70, 35, 70, 0, OPEN)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-he',
+    language: 'CSL',
+    word: '他',
+    meaning: 'he / she',
+    category: 'introduction',
+    difficulty: 1,
+    actionDescription: '伸出食指，从胸前指向身体侧面远处。',
+    demoHandshape: 'point_one',
+    demoPose: {
+      duration: 1.4,
+      keyframes: [
+        kf(0, arm(65, 10, 100, 0, POINT)),
+        kf(0.7, arm(60, 45, 55, 0, POINT)),
+        kf(1.4, arm(60, 45, 55, 0, POINT)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-who',
+    language: 'CSL',
+    word: '谁',
+    meaning: 'who',
+    category: 'dialogue',
+    difficulty: 2,
+    actionDescription: '伸出食指、掌心朝上举在胸前，指尖左右大幅摆动两下。',
+    demoHandshape: 'point_one',
+    demoPose: {
+      duration: 1.8,
+      keyframes: [
+        kf(0, arm(70, 15, 90, 0, POINT, 30)),
+        kf(0.45, arm(70, 15, 90, 0, POINT, -30)),
+        kf(0.9, arm(70, 15, 90, 0, POINT, 30)),
+        kf(1.35, arm(70, 15, 90, 0, POINT, -30)),
+        kf(1.8, arm(70, 15, 90, 0, POINT, 0)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-where',
+    language: 'CSL',
+    word: '哪里',
+    meaning: 'where',
+    category: 'dialogue',
+    difficulty: 2,
+    actionDescription: '伸出食指，从身体左边指到右边，来回大幅横扫。',
+    demoHandshape: 'point_one',
+    demoPose: {
+      duration: 1.8,
+      keyframes: [
+        kf(0, arm(70, -20, 80, 0, POINT)),
+        kf(0.45, arm(70, 20, 80, 0, POINT)),
+        kf(0.9, arm(70, -20, 80, 0, POINT)),
+        kf(1.35, arm(70, 20, 80, 0, POINT)),
+        kf(1.8, arm(70, 0, 80, 0, POINT)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-how',
+    language: 'CSL',
+    word: '怎么样',
+    meaning: 'how',
+    category: 'dialogue',
+    difficulty: 2,
+    actionDescription: '双手同时竖起大拇指举在胸前，两手腕交替上下扇动。',
+    demoHandshape: 'thumbs_up',
+    demoPose: {
+      duration: 1.8,
+      keyframes: [
+        kf(0, arm(70, 18, 90, 0, THUMBS_UP), arm(50, 18, 90, 0, THUMBS_UP)),
+        kf(0.45, arm(50, 18, 90, 0, THUMBS_UP), arm(70, 18, 90, 0, THUMBS_UP)),
+        kf(0.9, arm(70, 18, 90, 0, THUMBS_UP), arm(50, 18, 90, 0, THUMBS_UP)),
+        kf(1.35, arm(50, 18, 90, 0, THUMBS_UP), arm(70, 18, 90, 0, THUMBS_UP)),
+        kf(1.8, arm(60, 18, 90, 0, THUMBS_UP), arm(60, 18, 90, 0, THUMBS_UP)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-today',
+    language: 'CSL',
+    word: '今天',
+    meaning: 'today',
+    category: 'numbers',
+    difficulty: 1,
+    actionDescription: '伸出食指指向下方地面，点两下。',
+    demoHandshape: 'point_one',
+    demoPose: {
+      duration: 1.6,
+      keyframes: [
+        kf(0, arm(35, 10, 55, 0, POINT)),
+        kf(0.4, arm(42, 10, 62, 0, POINT)),
+        kf(0.8, arm(35, 10, 55, 0, POINT)),
+        kf(1.2, arm(42, 10, 62, 0, POINT)),
+        kf(1.6, arm(35, 10, 55, 0, POINT)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-tomorrow',
+    language: 'CSL',
+    word: '明天',
+    meaning: 'tomorrow',
+    category: 'numbers',
+    difficulty: 1,
+    actionDescription: '食指先指太阳穴，再向斜前方远处划出一格（指"第二天"）。',
+    demoHandshape: 'point_one',
+    demoPose: {
+      duration: 1.6,
+      keyframes: [
+        kf(0, arm(75, 10, 130, 0, POINT)),
+        kf(0.8, arm(60, 30, 65, 0, POINT)),
+        kf(1.6, arm(60, 30, 65, 0, POINT)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-now',
+    language: 'CSL',
+    word: '现在',
+    meaning: 'now',
+    category: 'numbers',
+    difficulty: 1,
+    actionDescription: '双手掌心朝上举在胸前，同时向正前方推出。',
+    demoHandshape: 'open_palm',
+    demoPose: {
+      duration: 1.5,
+      keyframes: [
+        kf(0, arm(50, 18, 100, 0, OPEN), arm(50, 18, 100, 0, OPEN)),
+        kf(0.7, arm(80, 18, 55, 0, OPEN), arm(80, 18, 55, 0, OPEN)),
+        kf(1.5, arm(80, 18, 55, 0, OPEN), arm(80, 18, 55, 0, OPEN)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-home',
+    language: 'CSL',
+    word: '家',
+    meaning: 'home',
+    category: 'travel',
+    difficulty: 1,
+    actionDescription: '双手举起，指尖相对搭成屋顶的形状（三角形）。',
+    demoHandshape: 'open_palm',
+    demoPose: {
+      duration: 1.6,
+      keyframes: [
+        kf(0, arm(55, 24, 110, 0, OPEN), arm(55, 24, 110, 0, OPEN)),
+        kf(0.8, arm(55, 5, 118, 0, OPEN), arm(55, 5, 118, 0, OPEN)),
+        kf(1.6, arm(55, 5, 118, 0, OPEN), arm(55, 5, 118, 0, OPEN)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-hospital',
+    language: 'CSL',
+    word: '医院',
+    meaning: 'hospital',
+    category: 'travel',
+    difficulty: 2,
+    actionDescription: '双手各伸出食指，在胸前交叉成一个"十"字。',
+    demoHandshape: 'point_one',
+    demoPose: {
+      duration: 1.6,
+      keyframes: [
+        kf(0, arm(60, 18, 95, 0, POINT), arm(60, 18, 95, 0, POINT)),
+        kf(0.8, arm(60, -4, 100, 0, POINT), arm(60, -4, 100, 0, POINT)),
+        kf(1.6, arm(60, -4, 100, 0, POINT), arm(60, -4, 100, 0, POINT)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-money',
+    language: 'CSL',
+    word: '钱',
+    meaning: 'money',
+    category: 'food',
+    difficulty: 1,
+    actionDescription: '拇指和食指捏合，指尖上下捻搓两下（像数钱）。',
+    demoHandshape: 'ok',
+    demoPose: {
+      duration: 1.6,
+      keyframes: [
+        kf(0, arm(60, 15, 100, 0, [0, 0, 1, 1, 1])),
+        kf(0.4, arm(60, 15, 100, 28, [0, 0, 1, 1, 1])),
+        kf(0.8, arm(60, 15, 100, 0, [0, 0, 1, 1, 1])),
+        kf(1.2, arm(60, 15, 100, 28, [0, 0, 1, 1, 1])),
+        kf(1.6, arm(60, 15, 100, 0, [0, 0, 1, 1, 1])),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-phone',
+    language: 'CSL',
+    word: '电话',
+    meaning: 'phone',
+    category: 'travel',
+    difficulty: 1,
+    actionDescription: '拇指和小指伸出、其余收拢（六字手形），举到耳边像拿电话。',
+    demoHandshape: 'call_me',
+    demoPose: {
+      duration: 1.6,
+      keyframes: [
+        kf(0, arm(70, 15, 110, 0, [0, 1, 1, 1, 0])),
+        kf(0.7, arm(85, 12, 135, 0, [0, 1, 1, 1, 0]), undefined, [0.12, 0]),
+        kf(1.6, arm(85, 12, 135, 0, [0, 1, 1, 1, 0]), undefined, [0.12, 0]),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-car',
+    language: 'CSL',
+    word: '车',
+    meaning: 'car',
+    category: 'travel',
+    difficulty: 2,
+    actionDescription: '双手握拳像握方向盘，前后交替转动两下。',
+    demoHandshape: 'fist',
+    demoPose: {
+      duration: 1.8,
+      keyframes: [
+        kf(0, arm(75, 18, 110, 0, FIST), arm(70, 18, 110, 0, FIST)),
+        kf(0.45, arm(70, 18, 110, 0, FIST), arm(75, 18, 110, 0, FIST)),
+        kf(0.9, arm(75, 18, 110, 0, FIST), arm(70, 18, 110, 0, FIST)),
+        kf(1.35, arm(70, 18, 110, 0, FIST), arm(75, 18, 110, 0, FIST)),
+        kf(1.8, arm(72, 18, 110, 0, FIST), arm(72, 18, 110, 0, FIST)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-go',
+    language: 'CSL',
+    word: '去',
+    meaning: 'go',
+    category: 'travel',
+    difficulty: 1,
+    actionDescription: '伸出食指，从胸前向斜前方远处大幅伸出。',
+    demoHandshape: 'point_one',
+    demoPose: {
+      duration: 1.5,
+      keyframes: [
+        kf(0, arm(65, 10, 100, 0, POINT)),
+        kf(0.7, arm(60, 30, 40, 0, POINT)),
+        kf(1.5, arm(60, 30, 40, 0, POINT)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-come',
+    language: 'CSL',
+    word: '来',
+    meaning: 'come',
+    category: 'travel',
+    difficulty: 1,
+    actionDescription: '伸出食指从远处收回，指向自己胸口。',
+    demoHandshape: 'point_one',
+    demoPose: {
+      duration: 1.5,
+      keyframes: [
+        kf(0, arm(60, 30, 40, 0, POINT)),
+        kf(0.7, arm(70, 10, 110, 0, POINT)),
+        kf(1.5, arm(70, 10, 110, 0, POINT)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-look',
+    language: 'CSL',
+    word: '看',
+    meaning: 'look / see',
+    category: 'basics',
+    difficulty: 1,
+    actionDescription: '竖起食指和中指（V 手形）先指自己的眼睛，再向前方指出。',
+    demoHandshape: 'victory',
+    demoPose: {
+      duration: 1.6,
+      keyframes: [
+        kf(0, arm(85, 12, 135, 0, TWO)),
+        kf(0.8, arm(70, 12, 70, 0, TWO)),
+        kf(1.6, arm(70, 12, 70, 0, TWO)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-listen',
+    language: 'CSL',
+    word: '听',
+    meaning: 'listen',
+    category: 'basics',
+    difficulty: 1,
+    actionDescription: '伸出食指指向自己的耳朵，头微微侧倾。',
+    demoHandshape: 'point_one',
+    demoPose: {
+      duration: 1.6,
+      keyframes: [
+        kf(0, arm(75, 12, 130, 0, POINT), undefined, [0, -0.18]),
+        kf(0.8, arm(78, 12, 135, 0, POINT), undefined, [0, -0.18]),
+        kf(1.6, arm(78, 12, 135, 0, POINT), undefined, [0, 0]),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-speak',
+    language: 'CSL',
+    word: '说',
+    meaning: 'speak / say',
+    category: 'basics',
+    difficulty: 1,
+    actionDescription: '食指竖在嘴前，指尖上下翻转两下（像话从嘴里出来）。',
+    demoHandshape: 'point_one',
+    demoPose: {
+      duration: 1.6,
+      keyframes: [
+        kf(0, arm(85, 12, 125, 0, POINT)),
+        kf(0.4, arm(85, 12, 125, 40, POINT)),
+        kf(0.8, arm(85, 12, 125, 0, POINT)),
+        kf(1.2, arm(85, 12, 125, 40, POINT)),
+        kf(1.6, arm(85, 12, 125, 0, POINT)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-sleep',
+    language: 'CSL',
+    word: '睡觉',
+    meaning: 'sleep',
+    category: 'emotion',
+    difficulty: 1,
+    actionDescription: '双手合拢贴在脸的一侧，同时歪头闭上眼睛（像枕着头睡觉）。',
+    demoHandshape: 'open_palm',
+    demoPose: {
+      duration: 1.8,
+      keyframes: [
+        kf(0, arm(85, 12, 125, 0, OPEN), arm(85, 8, 128, 0, OPEN), [0, 0]),
+        kf(0.8, arm(88, 4, 132, 0, OPEN), arm(88, 2, 134, 0, OPEN), [0.35, 0]),
+        kf(1.8, arm(88, 4, 132, 0, OPEN), arm(88, 2, 134, 0, OPEN), [0.35, 0]),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-rice',
+    language: 'CSL',
+    word: '米饭',
+    meaning: 'cooked rice / meal',
+    category: 'food',
+    difficulty: 2,
+    actionDescription: '左手托成碗状，右手食指在碗口上方扒两下（像扒饭）。',
+    demoHandshape: 'point_one',
+    demoPose: {
+      duration: 1.8,
+      keyframes: [
+        kf(0, arm(60, 12, 105, 0, POINT), arm(52, 18, 112, 0, OPEN)),
+        kf(0.45, arm(66, 12, 118, 0, POINT), arm(52, 18, 112, 0, OPEN)),
+        kf(0.9, arm(60, 12, 105, 0, POINT), arm(52, 18, 112, 0, OPEN)),
+        kf(1.35, arm(66, 12, 118, 0, POINT), arm(52, 18, 112, 0, OPEN)),
+        kf(1.8, arm(60, 12, 105, 0, POINT), arm(52, 18, 112, 0, OPEN)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-good',
+    language: 'CSL',
+    word: '好',
+    meaning: 'good',
+    aliases: ['很好', '不错', '行了', '好的'],
+    category: 'basics',
+    difficulty: 1,
+    actionDescription: '竖起大拇指从胸前向上举起。',
+    demoHandshape: 'thumbs_up',
+    demoPose: {
+      duration: 1.5,
+      keyframes: [
+        kf(0, arm(55, 12, 90, 0, THUMBS_UP)),
+        kf(0.7, arm(78, 12, 65, 0, THUMBS_UP)),
+        kf(1.5, arm(78, 12, 65, 0, THUMBS_UP)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
+  {
+    id: 'w-no',
+    language: 'CSL',
+    word: '不',
+    meaning: 'no / not',
+    aliases: ['不是', '不行', '不要'],
+    category: 'basics',
+    difficulty: 1,
+    actionDescription: '食指竖在面前，左右大幅摆动两下（表示否定）。',
+    demoHandshape: 'point_one',
+    demoPose: {
+      duration: 1.6,
+      keyframes: [
+        kf(0, arm(75, 10, 95, 0, POINT, 35)),
+        kf(0.4, arm(75, 10, 95, 0, POINT, -35)),
+        kf(0.8, arm(75, 10, 95, 0, POINT, 35)),
+        kf(1.2, arm(75, 10, 95, 0, POINT, -35)),
+        kf(1.6, arm(75, 10, 95, 0, POINT, 0)),
+      ],
+    },
+    source: SOURCE_DEMO,
+    verificationStatus: 'demo_placeholder',
+  },
 ]
 
 export const REST_POSE_ARM = REST_ARM
@@ -710,20 +1228,26 @@ export function getVocabularyByHandshape(shape: string): SignVocabulary[] {
   return VOCABULARY.filter((v) => v.demoHandshape === shape)
 }
 
-/** 长词优先匹配输入文本中的词汇 */
+/** 长词优先匹配输入文本中的词汇（含同义别名） */
 export function matchVocabularyInText(text: string): {
   matched: Array<{ start: number; end: number; vocab: SignVocabulary }>
   unmatchedSegments: Array<{ start: number; end: number; text: string }>
 } {
-  const sorted = [...VOCABULARY].sort((a, b) => b.word.length - a.word.length)
+  // 构造词条列表：本词 + 别名，长词条优先
+  const terms: Array<{ term: string; vocab: SignVocabulary }> = []
+  for (const v of VOCABULARY) {
+    if (v.word) terms.push({ term: v.word, vocab: v })
+    for (const a of v.aliases ?? []) terms.push({ term: a, vocab: v })
+  }
+  terms.sort((a, b) => b.term.length - a.term.length)
   const matched: Array<{ start: number; end: number; vocab: SignVocabulary }> = []
   let i = 0
   const covered = new Array<boolean>(text.length).fill(false)
   while (i < text.length) {
     let found: { len: number; vocab: SignVocabulary } | null = null
-    for (const v of sorted) {
-      if (v.word && text.startsWith(v.word, i)) {
-        found = { len: v.word.length, vocab: v }
+    for (const entry of terms) {
+      if (entry.term && text.startsWith(entry.term, i)) {
+        found = { len: entry.term.length, vocab: entry.vocab }
         break
       }
     }
